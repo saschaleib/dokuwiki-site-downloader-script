@@ -1,26 +1,25 @@
----
 list: "listfile-or-url"
+username: "HTTPuser"
+password: "HTTPpassWd"
 alternatives:
   - name: "html"
     pattern: "{base}{slug}"
     fileExt: ".html"
 options:
-  userewrite: 1
+  addFileExt: true
+  defaultFileExt: ".html"
 target: "target/file/path/"
 base: "https://yoursite.com/dokuwiki/"
 textReplacements:
-  - search: '<div id="dokuwiki__sitetools">'
-    replace: '<!-- div id="dokuwiki__sitetools">'
+  - search: 'href="https://oldserver/'
+    replace: 'href="https://newserver/'
     regex: false
-  - search: '<!-- BREADCRUMBS -->'
-    replace: '-->\n\t<!-- BREADCRUMBS -->'
-    regex: false
-  - search: '<div class="docInfo">'
-    replace: '<!-- div class="docInfo">'
-    regex: false
-  - search: '<div class="docInfo">'
-    replace: '<!-- div class="docInfo">'
-    regex: false
-  - search: '<hr class="a11y" />'
-    replace: '--><hr class="a11y" />'
+  - search: '<link rel="stylesheet" href="/wiki/lib/exe/css.php[^>]*>'
+    replace: '<link rel="stylesheet" href="staticstylesheet.css">'
+    regex: true
+  - search: '<link rel\=\"search\" type\=\"application\/opensearchdescription\+xml\" href\=\"\/wiki\/lib\/exe\/opensearch.php\" title\=\"Fallacies Online\"\>\r?\n?'
+    replace: ''
+    regex: true
+  - search: '<div id="globalTools">'
+    replace: '<div id="globalTools" hidden>'
     regex: false
