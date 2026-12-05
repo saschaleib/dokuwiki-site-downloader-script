@@ -79,7 +79,7 @@ options:
   addFileExt: true
   defaultFileExt: ".html"
 target: "target/file/path/"
-base: "https://yoursite.com/dokuwiki/"
+base: "https://www.mysite.com/dokuwiki/"
 textReplacements:
   - search: 'href="https://oldserver/'
     replace: 'href="https://newserver/'
@@ -88,12 +88,91 @@ textReplacements:
 ```
 The following discusses the entries in the file in more detail:
 
-- **list:** – the source of the file list to read (see above). This can either be a local file name (relative to the script), or a remote address to load the file from (starting with `http://` or `https://`).
+- **`list:`** – the source of the file list to read (see above). This can either be a local file name (relative to the script), or a remote address to load the file from (starting with `http://` or `https://`).
 
     Examples:
     > `list: "filelist.txt"`    
     > `list: "https://www.mysite.com/dokuwiki/_export/xhtml/sitemap"`
 
-- **username:** and **password:** – if your site is protected by HTTP Basic authentication via the `.htaccess` configuration (recommended!) you can provide the username and password needed to access the 
+- **`username:`** and **`password:`** – if your site is protected by HTTP Basic authentication via the `.htaccess` configuration (recommended!) you can provide the username and password needed to access the site.
 
+  These configurations are optional. Just omit them if you do not need authentication for your site.
+
+- **`alternatives:`** – A list of alternative page versions to be downloaded. This can be used to download both the rendered HTML and the DokuWiki source code (via `{base}_export/raw/{slug}`). For most users, the default is probably the right setting here.
   
+- **`options:`** – the following script configuration options:
+  -  **`addFileExt:`** (boolean) – should the saved files have a file extension appended? (default: `true`)
+  -  **`defaultFileExt:`** – which file extension to use if none is specified (default: `.html`)
+
+- **`target:`** – the path to the directory where the downloaded files should be stored.
+
+- **`base:`** – the base path to your wiki. Used to resolve relative URLs.
+
+- **`textReplacements:`** – A list of search-replace configurations that will be applied to each downloaded page before saving it. This allows you to automate the cleanup process that is needed to make sure the site also works in its new location.
+  Each entry in this list consists of three items (the first is always proceeded by a `-` hyphen, as in the sample file). These entries are:
+    - **`search:`** – the text or RegEx search pattern to search for.
+    - **`replace:`** – the text or RegEx replacement pattern to replace found occurences of the search pattern with (note: use Python-style patterns, ie. `\1` for the first matched sub-pattern, etc.)
+    - **`regex:`** (boolean) – if `true`, RegEx search-patterns will be used, if `false` it is a plain-text search.
+  There can be arbitrarily many text replacement groups in the file, but keep in mind that a very large number may slow down the script significantly.
+
+## Calling the script
+
+Use a command line interface to enter the directory in which the script and the config file are saved, then simply enter:
+```
+ python3 download_site.py
+```
+this will load the config file with the name `config.yaml` and process the site that is specified therein.
+
+Alternatively, you can also pass the name of the config file as parameter, as in the following example:
+
+```
+ python3 download_site.py mysite1.yaml
+```
+
+## Sample replacement pattern
+A collection of replacement pattern that you can adapt to your specific needs:
+## Change links
+Adapt all links to the `dokuwiki` sub-directory to the `static` dir instead:
+```
+  - search: 'href="/dokuwiki/'
+    replace: 'href="/static/'
+    regex: false
+```
+Say you run Dokuwiki on your local machine and use the script to publish on a server, then just replace the start of each URL:
+```
+  - search: 'href="http://localhost/dokuwiki/'
+    replace: 'href="https://www.mysite.com/'
+    regex: false
+```
+
+### Hide element
+Hide a specific element (and all sub-elements) from view by adding the `hidden` attribute:
+```
+  - search: '<div class="tools group">'
+    replace: '<div class="tools group" hidden>'
+    regex: false
+```
+
+## Remove headers
+To completely remove a line from the page headers (example: the contents link), use some simple RegEx that matches leading whitespaces (`\s`) as well as newline characters (`\r` and `\n`).
+```
+  - search: '\s*<link rel="contents" href[^>]*>\r?\n'
+    replace: ''
+    regex: true
+```
+
+## Static images
+Copy the media directory (found in `data/media/`) to an appropriate place (e.g. `_media`) and simply change the image elements to point there:
+```
+  - search: '<img src="/dokuwiki/_media/'
+    replace: '<img src="/static/_media/'
+    regex: false
+```
+
+## Disable Taskrunner
+The static site doesn't need to call the taskrunner. Simply comment it out:
+```
+  - search: '<img src="/edit/lib/exe/taskrunner.php([^\"]*)" width="2" height="1" alt="" />'
+    replace: '<!--img src="/edit/lib/exe/taskrunner.php\1" width="2" height="1" alt="" /-->'
+    regex: true
+```
